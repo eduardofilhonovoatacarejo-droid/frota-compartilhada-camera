@@ -32,6 +32,69 @@ async function abrirCamera(i){try{indiceAtual=i;stream=await navigator.mediaDevi
 function fecharCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;document.getElementById('camera').classList.remove('ativa')}
 function capturar(){const v=document.getElementById('video'),c=document.getElementById('canvas');if(!v.videoWidth)return;const escala=Math.min(1,1280/v.videoWidth);c.width=Math.round(v.videoWidth*escala);c.height=Math.round(v.videoHeight*escala);c.getContext('2d').drawImage(v,0,0,c.width,c.height);const b=c.toDataURL('image/jpeg',.76);imagens[indiceAtual]={posicao:POSICOES[indiceAtual],base64:b};const d=document.getElementById('foto'+indiceAtual);d.classList.add('ok');d.innerHTML=`<div><img src="${b}"><strong>${POSICOES[indiceAtual]}</strong><div>Toque para repetir</div></div>`;fecharCamera()}
 function erro(t){const a=document.getElementById('aviso');a.textContent=t;a.style.display='block';scrollTo({top:0,behavior:'smooth'})}
-function enviar(){if(imagens.some(x=>!x))return erro('As seis fotos são obrigatórias.');const km=document.getElementById('quilometragem').value,comb=document.getElementById('combustivel').value;if(km===''||comb==='')return erro('Informe a quilometragem e o combustível.');if(tipo==='Retirada'&&(!document.getElementById('destino').value||!document.getElementById('motivo').value))return erro('Informe o destino e o motivo.');const payload={tipo,destino:document.getElementById('destino').value,motivo:document.getElementById('motivo').value,quilometragem:km,combustivel:comb,observacoes:document.getElementById('observacoes').value,fotos:imagens};const f=document.createElement('form');f.method='POST';f.action=endpoint;[['token',token],['retorno',endpoint],['payload',JSON.stringify(payload)]].forEach(([n,v])=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)});document.body.appendChild(f);const b=document.querySelector('.botao');b.textContent='Enviando fotos... AGUARDE!';b.disabled=true;document.getElementById('enviando').classList.add('ativo');f.submit()}
+async function enviar(){
+  if(imagens.some(x=>!x))return erro('As seis fotos são obrigatórias.');
+
+  const km=document.getElementById('quilometragem').value;
+  const comb=document.getElementById('combustivel').value;
+
+  if(km===''||comb==='')return erro('Informe a quilometragem e o combustível.');
+
+  if(
+    tipo==='Retirada' &&
+    (!document.getElementById('destino').value || !document.getElementById('motivo').value)
+  ){
+    return erro('Informe o destino e o motivo.');
+  }
+
+  const payload={
+    tipo,
+    destino:document.getElementById('destino').value,
+    motivo:document.getElementById('motivo').value,
+    quilometragem:km,
+    combustivel:comb,
+    observacoes:document.getElementById('observacoes').value,
+    fotos:imagens
+  };
+
+  const dados=new FormData();
+  dados.append('token',token);
+  dados.append('retorno',endpoint);
+  dados.append('payload',JSON.stringify(payload));
+
+  const botao=document.querySelector('.botao');
+  const overlay=document.getElementById('enviando');
+  const titulo=overlay.querySelector('strong');
+  const texto=overlay.querySelector('p');
+
+  botao.textContent='Enviando fotos... AGUARDE!';
+  botao.disabled=true;
+  overlay.classList.add('ativo');
+
+  titulo.textContent='Enviando fotos... AGUARDE!';
+  texto.textContent='Não feche esta página. Estamos salvando as fotos e o checklist.';
+
+  try{
+    await fetch(endpoint,{
+      method:'POST',
+      mode:'no-cors',
+      body:dados,
+      cache:'no-store'
+    });
+
+    titulo.textContent='Checklist concluído!';
+    texto.textContent='Voltando para o aplicativo... AGUARDE!';
+
+    setTimeout(()=>{
+      window.location.replace(endpoint);
+    },900);
+
+  }catch(e){
+    overlay.classList.remove('ativo');
+    botao.disabled=false;
+    botao.textContent='Confirmar checklist';
+    erro('Não foi possível enviar o checklist. Verifique sua conexão e tente novamente.');
+  }
+}
 addEventListener('pagehide',fecharCamera);
 </script></body></html>
