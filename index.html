@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>Câmera - Frota Compartilhada</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#17211b;font-family:Arial,sans-serif}.topo{background:#123d2b;color:white;padding:18px}.conteudo{max-width:680px;margin:auto;padding:16px}.card{background:white;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 3px 14px #0001}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:5px}input,textarea{width:100%;padding:13px;border:1px solid #d8dee5;border-radius:12px;font-size:16px}textarea{min-height:80px}.foto{min-height:135px;border:2px dashed #cbd5e1;border-radius:16px;padding:10px;display:grid;place-items:center;text-align:center;cursor:pointer}.foto.ok{border-color:#10b981;background:#ecfdf5}.foto img{width:100%;height:105px;object-fit:cover;border-radius:10px}.botao{width:100%;border:0;border-radius:14px;padding:15px;background:#146c43;color:white;font-size:16px;font-weight:bold}.camera{display:none;position:fixed;inset:0;background:#000;z-index:10;flex-direction:column}.camera.ativa{display:flex}.camera video{width:100%;height:calc(100% - 110px);object-fit:cover}.acoes{height:110px;display:flex;align-items:center;justify-content:center;gap:30px}.acoes button{width:68px;height:68px;border:0;border-radius:50%;font-size:28px}.acoes .fechar{width:52px;height:52px;background:#444;color:#fff}.aviso{display:none;padding:12px;border-radius:12px;margin-bottom:12px;background:#fee2e2;color:#991b1b}
 .enviando{display:none;position:fixed;inset:0;z-index:50;background:rgba(10,18,14,.82);align-items:center;justify-content:center;padding:24px}
@@ -10,7 +10,7 @@
 .enviando-box p{margin:0;color:#667085;font-size:15px;line-height:1.45}
 @keyframes girar{to{transform:rotate(360deg)}}
 @media(max-width:600px){.grid{grid-template-columns:1fr 1fr}}
-</style></head><body><div class="topo"><strong>🚗 Frota Compartilhada</strong><div id="subtitulo">Checklist com câmera</div></div><main class="conteudo"><div id="aviso" class="aviso"></div><div class="card"><h2 id="titulo">Checklist</h2><div id="camposRetirada" class="grid"><div><label>Destino</label><input id="destino"></div><div><label>Motivo</label><input id="motivo"></div></div><br><div class="grid"><div><label>Quilometragem</label><input id="quilometragem" type="number" min="0"></div><div><label>Combustível (%)</label><input id="combustivel" type="number" min="0" max="100"></div></div><br><div id="fotos" class="grid"></div><br><label>Observações ou avarias</label><textarea id="observacoes"></textarea><br><br><button class="botao" onclick="enviar()">Confirmar checklist</button></div></main>
+</style></head><body><div class="topo"><strong>🚗 Frota Compartilhada</strong><div id="subtitulo">Checklist com câmera</div></div><main class="conteudo"><div id="aviso" class="aviso"></div><div id="preparando" class="card" style="text-align:center"><strong>Preparando checklist...</strong><div style="margin-top:6px;color:#667085;font-size:14px">Aguarde um momento.</div></div><div class="card"><h2 id="titulo">Checklist</h2><div id="camposRetirada" class="grid"><div><label>Destino</label><input id="destino"></div><div><label>Motivo</label><input id="motivo"></div></div><br><div class="grid"><div><label>Quilometragem</label><input id="quilometragem" type="number" min="0"></div><div><label>Combustível (%)</label><input id="combustivel" type="number" min="0" max="100"></div></div><br><div id="fotos" class="grid"></div><br><label>Observações ou avarias</label><textarea id="observacoes"></textarea><br><br><button class="botao" onclick="enviar()">Confirmar checklist</button></div></main>
 <div id="enviando" class="enviando">
   <div class="enviando-box">
     <div class="enviando-spinner"></div>
@@ -22,8 +22,10 @@
 <script>
 const POSICOES=['Frente do veículo','Lateral esquerda','Lateral direita','Traseira','Estepe','Painel ligado'];
 const q=new URLSearchParams(location.search),token=q.get('token'),tipo=q.get('tipo'),endpoint=q.get('retorno');
+const preparando=document.getElementById('preparando');
+if(preparando)preparando.style.display='none';
 const imagens=Array(6).fill(null);let stream=null,indiceAtual=-1;
-if(!token||!endpoint||!['Retirada','Devolução'].includes(tipo))erro('Link inválido ou incompleto. Volte ao aplicativo.');
+if(!token||!endpoint||!['Retirada','Devolução'].includes(tipo)){erro('Não foi possível preparar o checklist. Volte ao aplicativo e abra a retirada ou devolução novamente.');}
 document.getElementById('titulo').textContent='Checklist de '+String(tipo||'').toLowerCase();
 document.getElementById('subtitulo').textContent=tipo||'Checklist com câmera';
 if(tipo==='Devolução')document.getElementById('camposRetirada').style.display='none';
